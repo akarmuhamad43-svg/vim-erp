@@ -358,7 +358,10 @@
       <div><label>بڕ پێویست</label><input type="number" id="reqQty" value="1" inputmode="decimal"></div>
       <div><label>یەکە</label><input type="text" id="reqUnit" value="دانە"></div>
     </div>
-    <label>داواکار (ئارەزوومەندانە)</label><input type="text" id="reqBy" placeholder="ناوی داواکار/بەش">
+    <div class="row2">
+      <div><label>داواکار</label><input type="text" id="reqBy" placeholder="ناوی داواکار"></div>
+      <div><label>بەش</label><input type="text" id="reqDept" placeholder="بەش/نوسینگە"></div>
+    </div>
     <label>تێبینی</label><input type="text" id="reqNote" placeholder="هۆکار یان وردەکاری">
     <button class="btn-add" id="addReqBtn">تۆمارکردنی داواکاری</button>
     <div class="hint center mt8">دوای تۆمارکردن: پەسەند ← بەراوردی نرخ ← PO ← وەرگرتن</div>
@@ -467,7 +470,7 @@ async function withSync(fn){syncing();try{await fn();synced();}catch(e){console.
 const supFromRow=r=>({id:r.id,name:r.name,phone:r.phone||'',note:r.note||'',code:r.code||'',contactPerson:r.contact_person||'',email:r.email||'',address:r.address||'',paymentTerms:r.payment_terms||'',currency:r.currency||'IQD',active:r.active!==false});
 const itemFromRow=r=>({id:r.id,company:r.company||'vim',code:r.code||'',name:r.name||'',description:r.description||'',category:r.category||'',uom:r.uom||'دانە',itemType:r.item_type||'',specs:r.specs||'',active:r.active!==false});
 const catFromRow=r=>({id:r.id,name:r.name,icon:r.icon||'📦'});
-const reqFromRow=r=>({id:r.id,itemName:r.item_name||'',category:r.category||'',qty:Number(r.qty)||1,unit:r.unit||'دانە',requestedBy:r.requested_by||'',status:r.status||'request',chosenSupplierId:r.chosen_supplier_id,chosenPrice:Number(r.chosen_price)||0,poNumber:r.po_number||'',receiptType:r.receipt_type||'bru',note:r.note||'',company:r.company||'vim',prNumber:r.pr_number||'',date:r.occurred_at});
+const reqFromRow=r=>({id:r.id,itemName:r.item_name||'',category:r.category||'',qty:Number(r.qty)||1,unit:r.unit||'دانە',requestedBy:r.requested_by||'',status:r.status||'request',chosenSupplierId:r.chosen_supplier_id,chosenPrice:Number(r.chosen_price)||0,poNumber:r.po_number||'',receiptType:r.receipt_type||'bru',note:r.note||'',company:r.company||'vim',prNumber:r.pr_number||'',department:r.department||'',date:r.occurred_at});
 const quoteFromRow=r=>({id:r.id,requestId:r.request_id,supplierId:r.supplier_id,supplierName:r.supplier_name||'',unitPrice:Number(r.unit_price)||0,leadDays:r.lead_days,chosen:!!r.chosen});
 const buyFromRow=r=>({id:r.id,supplierId:r.supplier_id,itemName:r.item_name||'',category:r.category||'',qty:Number(r.qty)||0,unitCost:Number(r.unit_cost)||0,total:Number(r.total)||0,status:r.status||'paid',receiptType:r.receipt_type||'bru',source:r.source||'direct',poNumber:r.po_number||'',company:r.company||'vim',receiptImage:r.receipt_image||'',invoiceNo:r.invoice_no||'',dueDate:r.due_date||'',grnNumber:r.grn_number||'',paidAmount:(r.paid_amount!=null?Number(r.paid_amount):(r.status==='paid'?(Number(r.total)||0):0)),date:r.occurred_at,note:r.note||''});
 
@@ -626,11 +629,11 @@ async function addRequest(){
   const item=document.getElementById('reqItem').value.trim();
   if(!item){toast('ناوی کاڵا بنووسە');return;}
   const pr=genRef('PR',state.requests,'prNumber');
-  const row={item_name:item,category:reqCat||'تر',qty:parseFloat(document.getElementById('reqQty').value)||1,unit:document.getElementById('reqUnit').value.trim()||'دانە',requested_by:document.getElementById('reqBy').value.trim(),note:document.getElementById('reqNote').value.trim(),company:reqCo,pr_number:pr,status:'request',occurred_at:new Date().toISOString()};
+  const row={item_name:item,category:reqCat||'تر',qty:parseFloat(document.getElementById('reqQty').value)||1,unit:document.getElementById('reqUnit').value.trim()||'دانە',requested_by:document.getElementById('reqBy').value.trim(),department:document.getElementById('reqDept').value.trim(),note:document.getElementById('reqNote').value.trim(),company:reqCo,pr_number:pr,status:'request',occurred_at:new Date().toISOString()};
   await withSync(async()=>{
     const {data,error}=await sb.from('requests').insert(row).select().single();if(error)throw error;
     state.requests.unshift(reqFromRow(data));logAudit('create','داواکاری',data.id,item+' ('+pr+')');
-    ['reqItem','reqBy','reqNote'].forEach(id=>document.getElementById(id).value='');document.getElementById('reqQty').value='1';
+    ['reqItem','reqBy','reqDept','reqNote'].forEach(id=>document.getElementById(id).value='');document.getElementById('reqQty').value='1';
     document.getElementById('reqFormOverlay').classList.remove('show');renderReqList();toast('داواکاری تۆمارکرا ✓');
   });
 }
@@ -643,7 +646,7 @@ function stepper(status){
 }
 function openReq(id){
   reqDetailId=id;const r=state.requests.find(x=>x.id===id);if(!r)return;
-  let h=`<div class="fs12 muted" style="margin-bottom:4px">${catIcon(r.category)} ${esc(r.category||'')} • داواکار: ${esc(r.requestedBy||'—')} • ${relDate(r.date)}</div>
+  let h=`<div class="fs12 muted" style="margin-bottom:4px">${catIcon(r.category)} ${esc(r.category||'')} • داواکار: ${esc(r.requestedBy||'—')}${r.department?' • بەش: '+esc(r.department):''} • ${relDate(r.date)}</div>
     <h3 style="margin-bottom:2px">${esc(r.itemName)} — ${fmt(r.qty)} ${esc(r.unit)}</h3>
     ${r.note?`<div class="fs12 muted mt8">${esc(r.note)}</div>`:''}
     ${r.status!=='cancelled'?stepper(r.status):'<div class="center mt8"><span class="tag st-cancelled">هەڵوەشێنراوە</span></div>'}`;
@@ -733,10 +736,10 @@ async function receiveGoods(){
 function printPO(id){
   const r=state.requests.find(x=>x.id===id);if(!r)return;const sup=supName(r.chosenSupplierId);
   const w=window.open('','_blank');if(!w){toast('ڕێگە بدە بە کردنەوەی پەنجەرە');return;}
-  const right='ژمارە: <b>'+esc(r.poNumber)+'</b><br>'+enToKu(new Date().toLocaleDateString('en-GB'));
+  const right='PO: <b>'+esc(r.poNumber)+'</b><br>'+(r.prNumber?'PR: '+esc(r.prNumber)+'<br>':'')+enToKu(new Date().toLocaleDateString('en-GB'));
   w.document.write('<!DOCTYPE html><html dir="rtl" lang="ckb"><head><meta charset="utf-8"><title>'+esc(r.poNumber)+'</title><style>'+pdfStyle()+'</style></head><body>'+
     pdfHeader('داواکاری کڕین — Purchase Order',right)+
-    '<div class="grid"><div class="box"><div class="lbl">فرۆشیار</div><div class="val" style="font-size:15px">'+esc(sup)+'</div></div><div class="box"><div class="lbl">هاوپۆل</div><div class="val" style="font-size:15px">'+esc(r.category||'—')+'</div></div></div>'+
+    '<div class="grid">'+'<div class="box"><div class="lbl">فرۆشیار</div><div class="val" style="font-size:15px">'+esc(sup)+'</div></div>'+'<div class="box"><div class="lbl">داواکار</div><div class="val" style="font-size:15px">'+esc(r.requestedBy||'—')+'</div></div>'+'<div class="box"><div class="lbl">بەش</div><div class="val" style="font-size:15px">'+esc(r.department||'—')+'</div></div>'+'<div class="box"><div class="lbl">هاوپۆل</div><div class="val" style="font-size:15px">'+esc(r.category||'—')+'</div></div>'+'</div>'+(r.note?'<div style="margin:0 0 12px;font-size:12px;color:#555">تێبینی: '+esc(r.note)+'</div>':'')+
     '<table><thead><tr><th>کاڵا</th><th>بڕ</th><th>نرخی یەکە</th><th>کۆ</th></tr></thead><tbody>'+
     '<tr><td>'+esc(r.itemName)+'</td><td>'+fmt(r.qty)+' '+esc(r.unit)+'</td><td class="amt">'+fmt(r.chosenPrice)+'</td><td class="amt">'+fmt(r.qty*r.chosenPrice)+'</td></tr></tbody></table>'+
     '<div style="text-align:left;margin-top:14px;font-size:16px;font-weight:900">کۆی گشتی: '+fmt(r.qty*r.chosenPrice)+' د.ع</div>'+
