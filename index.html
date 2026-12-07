@@ -565,7 +565,7 @@ function renderHome(){
   document.getElementById('homeHero').innerHTML=hero;renderBell();
   const t1=R.filter(r=>r.status==='request').length,t2=R.filter(r=>r.status==='approved').length,t3=R.filter(r=>r.status==='ordered').length;
   let ts='';
-  if(t1)ts+=taskCard('📝','نرخ و پەسەند','نرخ وەربگرە و هەرزانترین هەڵبژێرە',t1);
+  if(t1)ts+=taskCard('📝','پەسەندکردن','داواکاری چاوەڕوانی واژوو و پەسەند',t1);
   if(t2)ts+=taskCard('📋','نرخ وەربگرە','بەراوردی فرۆشیار و PO',t2);
   if(t3)ts+=taskCard('📦','وەرگرتنی کاڵا','PO چاوەڕوانی وەرگرتن',t3);
   if(!ts)ts='<div class="alldone">✓ هیچ کارێکی چاوەڕوان نییە</div>';
@@ -617,7 +617,7 @@ function renderReqList(){
     const items=list.filter(r=>r.status===st[0]).sort((a,b)=>new Date(b.date)-new Date(a.date));
     if(!items.length)return;
     h+='<div class="pstage"><div class="phead"><span class="pdot" style="background:'+st[2]+'"></span>'+st[1]+'<span class="pc">'+enToKu(items.length)+'</span></div>';
-    h+=items.map(function(r){const qn=state.quotes.filter(z=>z.requestId===r.id).length;let extra='';if(r.status==='request'||r.status==='approved')extra=qn?'<span class="tag bru">'+enToKu(qn)+' نرخ</span>':'<span class="tag unpaid">نرخ وەربگرە</span>';else if(r.status==='ordered')extra='<span class="code-tag">'+esc(r.poNumber)+'</span>';
+    h+=items.map(function(r){const qn=state.quotes.filter(z=>z.requestId===r.id).length;let extra='';if(r.status==='request')extra='<span class="tag st-req">چاوەڕوانی پەسەند</span>';else if(r.status==='approved')extra=qn?'<span class="tag bru">'+enToKu(qn)+' نرخ</span>':'<span class="tag unpaid">نرخ وەربگرە</span>';else if(r.status==='ordered')extra='<span class="code-tag">'+esc(r.poNumber)+'</span>';
       return '<div class="row" onclick="openReq(\''+r.id+'\')"><div class="ic">'+catIcon(r.category)+'</div><div class="info"><div class="d">'+esc(r.itemName)+'</div><div class="sub">'+fmt(r.qty)+' '+esc(r.unit)+' • '+relDate(r.date)+' '+extra+'</div></div><div class="right">'+(r.chosenPrice?'<div class="amt" style="color:var(--out)">'+fmt(r.chosenPrice*r.qty)+'</div>':'')+'</div></div>';}).join('');
     h+='</div>';
   });
@@ -651,14 +651,20 @@ function openReq(id){
     ${r.note?`<div class="fs12 muted mt8">${esc(r.note)}</div>`:''}
     ${r.status!=='cancelled'?stepper(r.status):'<div class="center mt8"><span class="tag st-cancelled">هەڵوەشێنراوە</span></div>'}`;
   h+=priceHistHTML(r.itemName,r.company||curCompany,r.id);
-  if(r.status==='request'||r.status==='approved'){
+  if(r.status==='request'){
+    h+=`<div class="card" style="margin-top:6px"><div class="fs12 muted">فۆرمەکە چاپ بکە، واژووی بەڕێوبەری بەش و ژمێریاری وەربگرە، پاشان پەسەندی بکە. دواتر نرخ وەردەگریت.</div></div>
+      <button class="btn-ghost" id="rqPrintPR">🖨️ چاپی فۆرمی داواکاری</button>
+      <button class="btn-add" id="rqApprove">✓ پەسەندکردن (واژووکرا)</button>
+      <button class="btn-ghost" id="rqCancel" style="color:#fca5a5">هەڵوەشاندنەوە</button>`;
+  } else if(r.status==='approved'){
     h+=`<div class="sec-label">📋 بەراوردی نرخی فرۆشیارەکان (RFQ)</div>
-      <div class="fs12 muted" style="margin-bottom:8px">نرخی چەند فرۆشیارێک زیاد بکە و بەراورد بکە، پاشان هەرزانترین هەڵبژێرە بۆ <b>پەسەند + PO</b>.</div>
+      <div class="fs12 muted" style="margin-bottom:8px">نرخی چەند فرۆشیارێک زیاد بکە، پاشان هەرزانترین هەڵبژێرە ← PO.</div>
       <div id="quoteList"></div>
       <div class="card" style="margin-top:4px"><label>فرۆشیار</label><select id="qSupplier"></select>
       <div class="row2"><div><label>نرخی یەکە</label><input type="number" id="qPrice" inputmode="decimal"></div>
       <div><label>گەیشتن (ڕۆژ)</label><input type="number" id="qLead" inputmode="numeric"></div></div>
       <button class="btn-ghost" id="qAddBtn">➕ زیادکردنی نرخ</button></div>
+      <button class="btn-ghost" id="rqPrintPR">🖨️ چاپی فۆرمی داواکاری</button>
       <button class="btn-ghost" id="rqCancel" style="color:#fca5a5">هەڵوەشاندنەوە</button>`;
   } else if(r.status==='ordered'){
     h+=`<div class="po-box"><div class="fs12 muted">داواکاری فەرمی کڕین</div><div class="pn">${esc(r.poNumber)}</div>
@@ -680,8 +686,8 @@ function openReq(id){
   h+=`<button class="btn-ghost" id="rqDel" style="color:#fca5a5;margin-top:14px">🗑️ سڕینەوەی داواکاری</button>`;
   document.getElementById('reqBody').innerHTML=h;
   const bind=(id,fn)=>{const el=document.getElementById(id);if(el)el.onclick=fn;};
-  bind('rqApprove',approveReq);bind('rqCancel',cancelReq);bind('rqDel',deleteReq);bind('qAddBtn',addQuote);bind('rqReceive',receiveGoods);bind('rqPrintPO',()=>printPO(id));
-  if(r.status==='request'||r.status==='approved'){const qs=document.getElementById('qSupplier');if(qs)qs.innerHTML='<option value="">— فرۆشیار —</option>'+state.suppliers.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');renderQuotes(id);}
+  bind('rqApprove',approveReq);bind('rqCancel',cancelReq);bind('rqDel',deleteReq);bind('qAddBtn',addQuote);bind('rqReceive',receiveGoods);bind('rqPrintPO',()=>printPO(id));bind('rqPrintPR',()=>printPR(id));
+  if(r.status==='approved'){const qs=document.getElementById('qSupplier');if(qs)qs.innerHTML='<option value="">— فرۆشیار —</option>'+state.suppliers.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');renderQuotes(id);}
   if(r.status==='ordered'){recvImg='';document.querySelectorAll('#recReceipt .seg-btn').forEach(b=>b.onclick=()=>{r.receiptType=b.dataset.r;document.querySelectorAll('#recReceipt .seg-btn').forEach(x=>x.classList.toggle('on',x===b));});var ri=document.getElementById('recImg');if(ri)ri.onchange=()=>{var f=ri.files[0];if(!f)return;compressImg(f,function(d){recvImg=d;document.getElementById('recImgPrev').innerHTML='<img class="recimg" src="'+d+'">';});};}
   document.getElementById('reqOverlay').classList.add('show');
 }
@@ -696,7 +702,7 @@ function renderQuotes(reqId){
   box.innerHTML=qs.map(q=>{const best=q.unitPrice===min;
     return `<div class="quote ${best?'best':''}"><div class="qn">${esc(q.supplierName||supName(q.supplierId))}${best?'<span class="win">هەرزانترین</span>':''}<div class="fs12 muted">${q.leadDays?enToKu(q.leadDays)+' ڕۆژ':'—'}</div></div>
       <div class="qp" style="color:${best?'var(--in)':'var(--text)'}">${fmt(q.unitPrice)}</div>
-      <button class="qbtn" onclick="makePO('${q.id}')">✓ پەسەند و PO</button>
+      <button class="qbtn" onclick="makePO('${q.id}')">هەڵبژاردن ← PO</button>
       <button class="qbtn" onclick="delQuote('${q.id}')" style="background:none;border:none;color:#fca5a5">×</button></div>`;
   }).join('');
 }
@@ -711,7 +717,7 @@ async function delQuote(qid){await withSync(async()=>{const {error}=await sb.fro
 function genPO(){let max=0;state.requests.forEach(r=>{const m=/^PO-(\d+)$/.exec(r.poNumber||'');if(m)max=Math.max(max,+m[1]);});return 'PO-'+String(max+1).padStart(4,'0');}
 async function makePO(qid){
   const q=state.quotes.find(x=>x.id===qid);if(!q)return;
-  if(!confirm('پەسەند بکرێت و PO دروست بکرێت بۆ '+(q.supplierName||supName(q.supplierId))+' بە '+fmt(q.unitPrice)+' د.ع؟'))return;
+  if(!confirm('PO دروست بکرێت بۆ '+(q.supplierName||supName(q.supplierId))+' بە '+fmt(q.unitPrice)+' د.ع؟'))return;
   const po=genPO();
   await withSync(async()=>{
     for(const x of state.quotes.filter(z=>z.requestId===reqDetailId)){const val=x.id===qid;if(x.chosen!==val){await sb.from('request_quotes').update({chosen:val}).eq('id',x.id);x.chosen=val;}}
@@ -733,8 +739,33 @@ async function receiveGoods(){
     recvImg='';openReq(reqDetailId);renderReqList();renderHome();toast('وەرگیرا و خەرجی تۆمارکرا ✓');
   });
 }
+function printPR(id){
+  const r=state.requests.find(x=>x.id===id);if(!r)return;
+  const w=window.open('','_blank');if(!w){toast('ڕێگە بدە بە کردنەوەی پەنجەرە');return;}
+  const right='PR: <b>'+esc(r.prNumber||'—')+'</b><br>'+enToKu(new Date().toLocaleDateString('en-GB'));
+  w.document.write('<!DOCTYPE html><html dir="rtl" lang="ckb"><head><meta charset="utf-8"><title>'+esc(r.prNumber||'PR')+'</title><style>'+pdfStyle()+'</style></head><body>'+
+    pdfHeader('فۆرمی داواکاری کڕین — Purchase Requisition',right)+
+    '<div class="grid">'+
+    '<div class="box"><div class="lbl">داواکار</div><div class="val" style="font-size:15px">'+esc(r.requestedBy||'—')+'</div></div>'+
+    '<div class="box"><div class="lbl">بەش</div><div class="val" style="font-size:15px">'+esc(r.department||'—')+'</div></div>'+
+    '<div class="box"><div class="lbl">کۆمپانیا</div><div class="val" style="font-size:15px">'+esc((COMPANIES[r.company||'vim']||COMPANIES.vim).name)+'</div></div>'+
+    '<div class="box"><div class="lbl">هاوپۆل</div><div class="val" style="font-size:15px">'+esc(r.category||'—')+'</div></div>'+
+    '</div>'+
+    '<table><thead><tr><th>کاڵا</th><th>بڕ</th><th>یەکە</th><th>تێبینی</th></tr></thead><tbody>'+
+    '<tr><td>'+esc(r.itemName)+'</td><td>'+fmt(r.qty)+'</td><td>'+esc(r.unit)+'</td><td>'+esc(r.note||'')+'</td></tr></tbody></table>'+
+    '<div style="display:flex;justify-content:space-between;margin-top:55px;font-size:12px;gap:12px">'+
+    '<div style="flex:1;text-align:center">واژووی داواکار<br><br>______________</div>'+
+    '<div style="flex:1;text-align:center">بەڕێوبەری بەش<br><br>______________</div>'+
+    '<div style="flex:1;text-align:center">بەڕێوەبەری ژمێریاری<br><br>______________</div>'+
+    '</div>'+
+    '<div class="foot">'+((COMPANIES[r.company||'vim']||COMPANIES.vim).name)+' — سیستەمی پڕۆکیورمێنت</div>'+
+    '<scr'+'ipt>window.onload=function(){setTimeout(function(){window.print()},500)}</scr'+'ipt></body></html>');
+  w.document.close();
+}
 function printPO(id){
   const r=state.requests.find(x=>x.id===id);if(!r)return;const sup=supName(r.chosenSupplierId);
+  const qsx=state.quotes.filter(q=>q.requestId===id).sort((a,b)=>a.unitPrice-b.unitPrice);let cmp='';
+  if(qsx.length){const mn=Math.min.apply(null,qsx.map(q=>q.unitPrice));cmp='<h3>بەراوردی نرخی فرۆشیارەکان (RFQ)</h3><table><thead><tr><th>فرۆشیار</th><th>نرخی یەکە</th><th>گەیشتن</th><th>دۆخ</th></tr></thead><tbody>'+qsx.map(function(q){var chosen=(r.chosenSupplierId&&q.supplierId===r.chosenSupplierId)||q.chosen;var best=q.unitPrice===mn;return '<tr'+(chosen?' style="background:#eafaf0"':'')+'><td>'+esc(q.supplierName||supName(q.supplierId))+'</td><td class="amt">'+fmt(q.unitPrice)+'</td><td>'+(q.leadDays?enToKu(q.leadDays)+' ڕۆژ':'—')+'</td><td>'+(chosen?'✓ هەڵبژێردراو':(best?'هەرزانترین':''))+'</td></tr>';}).join('')+'</tbody></table>';}
   const w=window.open('','_blank');if(!w){toast('ڕێگە بدە بە کردنەوەی پەنجەرە');return;}
   const right='PO: <b>'+esc(r.poNumber)+'</b><br>'+(r.prNumber?'PR: '+esc(r.prNumber)+'<br>':'')+enToKu(new Date().toLocaleDateString('en-GB'));
   w.document.write('<!DOCTYPE html><html dir="rtl" lang="ckb"><head><meta charset="utf-8"><title>'+esc(r.poNumber)+'</title><style>'+pdfStyle()+'</style></head><body>'+
@@ -742,7 +773,7 @@ function printPO(id){
     '<div class="grid">'+'<div class="box"><div class="lbl">فرۆشیار</div><div class="val" style="font-size:15px">'+esc(sup)+'</div></div>'+'<div class="box"><div class="lbl">داواکار</div><div class="val" style="font-size:15px">'+esc(r.requestedBy||'—')+'</div></div>'+'<div class="box"><div class="lbl">بەش</div><div class="val" style="font-size:15px">'+esc(r.department||'—')+'</div></div>'+'<div class="box"><div class="lbl">هاوپۆل</div><div class="val" style="font-size:15px">'+esc(r.category||'—')+'</div></div>'+'</div>'+(r.note?'<div style="margin:0 0 12px;font-size:12px;color:#555">تێبینی: '+esc(r.note)+'</div>':'')+
     '<table><thead><tr><th>کاڵا</th><th>بڕ</th><th>نرخی یەکە</th><th>کۆ</th></tr></thead><tbody>'+
     '<tr><td>'+esc(r.itemName)+'</td><td>'+fmt(r.qty)+' '+esc(r.unit)+'</td><td class="amt">'+fmt(r.chosenPrice)+'</td><td class="amt">'+fmt(r.qty*r.chosenPrice)+'</td></tr></tbody></table>'+
-    '<div style="text-align:left;margin-top:14px;font-size:16px;font-weight:900">کۆی گشتی: '+fmt(r.qty*r.chosenPrice)+' د.ع</div>'+
+    '<div style="text-align:left;margin-top:14px;font-size:16px;font-weight:900">کۆی گشتی: '+fmt(r.qty*r.chosenPrice)+' د.ع</div>'+cmp+
     '<div style="display:flex;justify-content:space-between;margin-top:40px;font-size:12px"><div>واژووی داواکار<br>_______________</div><div>واژووی پەسەندکار<br>_______________</div></div>'+
     '<div class="foot">'+((COMPANIES[curCompany]||COMPANIES.vim).name)+' — سیستەمی پڕۆکیورمێنت</div>'+
     '<scr'+'ipt>window.onload=function(){setTimeout(function(){window.print()},500)}</scr'+'ipt></body></html>');
