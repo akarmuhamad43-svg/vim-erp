@@ -276,6 +276,17 @@
 
     <!-- MORE -->
     <div class="page" id="page-more">
+      <h2 class="sec">💸 سەرفیاتی پارە</h2>
+      <div class="card">
+        <div class="fs12 muted" style="margin-bottom:8px">هەرچی پارەت خەرجکرد لێرە بینووسە — خۆی ڕۆژانە بۆت کۆدەکاتەوە.</div>
+        <label>سەرفیات بۆ چی؟</label>
+        <input type="text" id="spNote" placeholder="نموونە: چای و نان بۆ کارمەندان">
+        <label>بڕ (د.ع)</label>
+        <input type="number" id="spAmount" inputmode="numeric" placeholder="0">
+        <button class="btn-add" id="spAddBtn">➕ زیادکردن</button>
+        <div id="spTotal" style="margin-top:14px"></div>
+        <div id="spList" style="margin-top:4px"></div>
+      </div>
       <h2 class="sec">📦 کاڵاکان (Item Master)</h2>
       <div class="card">
         <div class="row2">
@@ -341,17 +352,6 @@
         <div class="row"><div class="ic">👤</div><div class="info"><div class="d" id="userEmail">—</div><div class="sub">هەژماری چالاک</div></div></div>
         <button class="btn-ghost" id="reconfigBtn">گۆڕینی پەیوەندی داتابەیس</button>
         <button class="btn-ghost" id="logoutBtn" style="color:#fca5a5">چوونەدەرەوە</button>
-      </div>
-      <h2 class="sec">💸 سەرفیاتی پارە</h2>
-      <div class="card">
-        <div class="fs12 muted" style="margin-bottom:8px">هەرچی پارەت خەرجکرد لێرە بینووسە — خۆی ڕۆژانە بۆت کۆدەکاتەوە.</div>
-        <label>سەرفیات بۆ چی؟</label>
-        <input type="text" id="spNote" placeholder="نموونە: چای و نان بۆ کارمەندان">
-        <label>بڕ (د.ع)</label>
-        <input type="number" id="spAmount" inputmode="numeric" placeholder="0">
-        <button class="btn-add" id="spAddBtn">➕ زیادکردن</button>
-        <div id="spTotal" style="margin-top:14px"></div>
-        <div id="spList" style="margin-top:4px"></div>
       </div>
       <div class="center fs12 muted" style="margin:16px 0 8px">VIM — سیستەمی پڕۆکیورمێنت • داتاکەت پارێزراوە</div>
     </div>
